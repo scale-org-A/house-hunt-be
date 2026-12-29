@@ -1,0 +1,54 @@
+version: '3.8'
+
+services:
+  app:
+    container_name: app
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/house_hunter
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_REDIS_HOST: redis
+      SPRING_REDIS_PORT: 6379
+    build:
+      context: .
+      dockerfile: Dockerfile
+    env_file:
+      - .env
+    volumes:
+      - house-hunter-m2-cache:/root/.m2
+    ports:
+      - "8080:8080"
+    depends_on:
+      - db
+      - redis
+
+  app_fe:
+    image: matvii1/hh-fe-dev
+    ports:
+      - "3000:3000"
+    environment:
+      VITE_API_URL: http://app:8080/api/v1
+      VITE_NODE_ENV: development
+
+  db:
+    image: postgres:latest
+    container_name: db
+    volumes:
+      - house-hunter-db-data:/var/lib/postgresql/data
+      - ./src/main/resources/db/migrations/InitialiseDbData.sql:/docker-entrypoint-initdb.d/InitialiseDbData.sql
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: house_hunter
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:latest
+    container_name: redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  house-hunter-m2-cache:
+  house-hunter-db-data:
